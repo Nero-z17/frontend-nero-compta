@@ -1,7 +1,7 @@
 // ============================================================================
 // frontend/src/pages/Welcome.jsx (V2.2)
 // Rôle : Découverte guidée interactive (/welcome) après l'onboarding.
-//        - 5 onglets cliquables (Cockpit, Ventes, Coffre-fort, Nira IA, Exports)
+//        - 5 onglets cliquables (Tableau de bord, Ventes, Coffre-fort, Nira IA, Exports)
 //        - Sur chaque onglet, le composant PhoneMockup affiche la vraie page
 //          mobile correspondante de l'application (avec micro-interactions).
 //        - Navigation clavier (Flèches gauche/droite, Entrée), auto-play doux
@@ -49,7 +49,7 @@ const Welcome = () => {
       id: 'dashboard',
       screen: 'dashboard',
       icon: TrendingUp,
-      tabLabel: isEn ? '1. Dashboard' : '1. Cockpit',
+      tabLabel: isEn ? '1. Dashboard' : '1. Tableau de bord',
       tag: isEn ? 'EXACT ACCOUNTING' : 'COMPTABILITÉ EXACTE',
       title: isEn
         ? 'Your real net profit, down to the last franc.'

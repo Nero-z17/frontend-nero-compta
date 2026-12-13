@@ -50,7 +50,7 @@ const PhoneMockup = ({
 
   const screenMeta = {
     dashboard: {
-      title: isEn ? 'Dashboard' : 'Cockpit',
+      title: isEn ? 'Dashboard' : 'Tableau de bord',
       navId: 'dashboard',
     },
     sales: {
@@ -74,7 +74,7 @@ const PhoneMockup = ({
   const activeMeta = screenMeta[screen] || screenMeta.dashboard;
 
   const navItems = [
-    { id: 'dashboard', label: isEn ? 'Home' : 'Cockpit', icon: LayoutDashboard },
+    { id: 'dashboard', label: isEn ? 'Home' : 'Accueil', icon: LayoutDashboard },
     { id: 'sales', label: isEn ? 'Sales' : 'Ventes', icon: Receipt },
     { id: 'vault', label: isEn ? 'Accounts' : 'Comptes', icon: Layers },
     { id: 'nira', label: 'Nira', icon: Sparkles },

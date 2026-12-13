@@ -75,7 +75,7 @@ export const AuthProvider = ({ children }) => {
 
   const persistSession = async (token, userData, customMessage) => {
     const defaultMsg =
-      lang === 'en' ? 'Initializing workspace...' : 'Initialisation du cockpit...';
+      lang === 'en' ? 'Initializing workspace...' : 'Initialisation du tableau de bord...';
     localStorage.setItem('token', token);
     setUser(userData);
     await playTransition('login', customMessage || defaultMsg);

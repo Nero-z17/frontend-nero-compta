@@ -52,7 +52,7 @@ const AuthTransitionOverlay = ({ transition }) => {
 
         {/* Message d'état */}
         <p className="mt-1.5 text-xs nc-mono uppercase tracking-widest text-[#8B968F]">
-          {transition.message || (isLogout ? 'Fermeture sécurisée...' : 'Initialisation du cockpit...')}
+          {transition.message || (isLogout ? 'Fermeture sécurisée...' : 'Initialisation du tableau de bord...')}
         </p>
 
         {/* Barre de progression fine */}

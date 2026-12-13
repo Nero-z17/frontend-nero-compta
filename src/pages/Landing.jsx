@@ -295,7 +295,7 @@ const Landing = () => {
 
             {user ? (
               <Link to="/app" className="nc-btn nc-btn-primary">
-                {isEn ? 'Open Dashboard' : 'Ouvrir le Cockpit'}
+                {isEn ? 'Open Dashboard' : 'Ouvrir le Tableau de bord'}
                 <ArrowRight className="w-4 h-4" />
               </Link>
             ) : (
@@ -358,8 +358,8 @@ const Landing = () => {
 
               <p className="text-base sm:text-lg max-w-xl leading-relaxed" style={{ color: 'var(--text-2)' }}>
                 {isEn
-                  ? 'Centralize your clients, encrypt provider credentials, track every MTN MoMo or Orange Money payment and send WhatsApp renewals from one fast mobile-first cockpit.'
-                  : 'Centralisez vos clients, chiffrez vos accès fournisseurs, suivez chaque encaissement MTN MoMo ou Orange Money et relancez vos expirations sur WhatsApp depuis un seul cockpit fluide sur mobile comme sur ordinateur.'}
+                  ? 'Centralize your clients, encrypt provider credentials, track every MTN MoMo or Orange Money payment and send WhatsApp renewals from one fast mobile-first dashboard.'
+                  : 'Centralisez vos clients, chiffrez vos accès fournisseurs, suivez chaque encaissement MTN MoMo ou Orange Money et relancez vos expirations sur WhatsApp depuis un seul tableau de bord fluide sur mobile comme sur ordinateur.'}
               </p>
 
               {demoError && (
