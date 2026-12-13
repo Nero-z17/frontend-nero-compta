@@ -391,7 +391,7 @@ const Login = () => {
             {isEn ? 'Back to home' : "Retour à l'accueil"}
           </Link>
           <span className="text-[11px] nc-mono px-2.5 py-1 rounded-full border border-[#232A25] text-[#5BE88D] bg-[#101311]">
-            v2.0 · SYSTEM READY
+            SYSTEM READY
           </span>
         </div>
 
