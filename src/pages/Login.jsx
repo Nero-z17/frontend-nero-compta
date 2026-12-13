@@ -11,7 +11,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { GoogleLogin } from '@react-oauth/google';
+import { useGoogleLogin } from '@react-oauth/google';
 import {
   ArrowLeft,
   ArrowRight,
@@ -63,22 +63,6 @@ const Login = () => {
   const [resendCooldown, setResendCooldown] = useState(0);
   const otpRefs = useRef([]);
 
-  // Largeur responsive du bouton GoogleLogin (évite tout débordement < 360px)
-  const [googleBtnWidth, setGoogleBtnWidth] = useState(() =>
-    typeof window !== 'undefined' ? Math.min(340, Math.max(240, window.innerWidth - 96)) : 320
-  );
-
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [infoMsg, setInfoMsg] = useState('');
-
-  useEffect(() => {
-    const onResize = () => {
-      setGoogleBtnWidth(Math.min(340, Math.max(240, window.innerWidth - 96)));
-    };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -323,22 +307,30 @@ const Login = () => {
     }
   };
 
-  // --- GOOGLE OAUTH ---
-  const handleGoogleSuccess = async (credentialResponse) => {
-    setLoading(true);
-    setError('');
-    try {
-      const userData = await loginWithGoogle(credentialResponse.credential);
-      redirectAfterAuth(userData);
-    } catch (err) {
-      setError(
-        err.response?.data?.error ||
-          (isEn ? 'Google sign-in failed.' : 'Échec de la connexion avec Google.')
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+  // --- GOOGLE OAUTH (bouton neutre : n'affiche jamais le dernier compte connecté) ---
+    const triggerGoogleLogin = useGoogleLogin({
+    prompt: 'select_account',
+    onSuccess: async (tokenResponse) => {
+        setLoading(true);
+        setError('');
+        try {
+        const userData = await loginWithGoogle({ access_token: tokenResponse.access_token });
+        redirectAfterAuth(userData);
+        } catch (err) {
+        setError(
+            err.response?.data?.error ||
+            (isEn ? 'Google sign-in failed.' : 'Échec de la connexion avec Google.')
+        );
+        } finally {
+        setLoading(false);
+        }
+    },
+    onError: () => {
+        setError(
+        isEn ? 'Google sign-in cancelled or failed.' : 'Connexion Google annulée ou refusée.'
+        );
+    },
+    });
 
   // --- MODE DÉMO PORTFOLIO ---
   const handleDemo = async () => {
@@ -917,18 +909,32 @@ const Login = () => {
 
               <div className="flex justify-center overflow-hidden">
                 {hasGoogleClientId ? (
-                  <GoogleLogin
-                    onSuccess={handleGoogleSuccess}
-                    onError={() =>
-                      setError(
-                        isEn ? 'Google sign-in cancelled or failed.' : 'Connexion Google annulée ou refusée.'
-                      )
-                    }
-                    theme={theme === 'dark' ? 'filled_black' : 'outline'}
-                    shape="pill"
-                    width={String(googleBtnWidth)}
-                    text="continue_with"
-                  />
+                  <button
+                 type="button"
+                 disabled={loading}
+                 onClick={() => triggerGoogleLogin()}
+                 className="nc-btn nc-btn-secondary w-full h-11 justify-center gap-2.5 text-sm font-semibold"
+               >
+                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                   <path
+                     fill="#4285F4"
+                     d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87z"
+                   />
+                   <path
+                     fill="#34A853"
+                     d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.09A11.99 11.99 0 0 0 12 24z"
+                   />
+                   <path
+                     fill="#FBBC05"
+                     d="M5.28 14.29A7.22 7.22 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.62H1.29A11.99 11.99 0 0 0 0 12c0 1.94.46 3.77 1.29 5.38l3.99-3.09z"
+                   />
+                   <path
+                     fill="#EA4335"
+                     d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0A11.99 11.99 0 0 0 1.29 6.62l3.99 3.09c.95-2.85 3.6-4.96 6.72-4.96z"
+                   />
+                 </svg>
+                 <span>{isEn ? 'Continue with Google' : 'Continuer avec Google'}</span>
+               </button>
                 ) : (
                   <div
                     className="w-full text-center text-xs px-3 py-2.5 rounded-xl border"

@@ -118,9 +118,11 @@ export const AuthProvider = ({ children }) => {
     return res.data;
   };
 
-  // 7. Connexion / Inscription 1-clic avec Google
-  const loginWithGoogle = async (credential) => {
-    const res = await api.post('/auth/google', { credential });
+  // 7. Connexion / Inscription 1-clic avec Google (ID Token ou Access Token)
+  const loginWithGoogle = async (tokenPayload) => {
+    const body =
+      typeof tokenPayload === 'string' ? { credential: tokenPayload } : tokenPayload;
+    const res = await api.post('/auth/google', body);
     return persistSession(res.data.token, res.data.user);
   };
 
