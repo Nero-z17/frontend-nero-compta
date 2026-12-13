@@ -706,10 +706,10 @@ const PhoneMockup = ({
   };
 
   return (
-    <div className={`w-full max-w-[308px] mx-auto select-none ${className}`}>
+    <div className={`w-full max-w-77 mx-auto select-none ${className}`}>
       {/* Châssis externe du smartphone */}
       <div
-        className="relative rounded-[42px] p-[9px] shadow-2xl border"
+        className="relative rounded-[42px] p-2.25 shadow-2xl border"
         style={{
           backgroundColor: '#121514',
           borderColor: 'rgba(255,255,255,0.12)',
