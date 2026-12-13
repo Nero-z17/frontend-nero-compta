@@ -974,4 +974,8 @@ const Login = () => {
   );
 };
 
+<<<<<<< HEAD
 export default Login;
+=======
+export default Login;
+>>>>>>> 82cc5a13ec2a6682461695316440693808576951
