@@ -1,6 +1,6 @@
 // ============================================================================
 // frontend/src/App.jsx
-// Rôle : Routeur principal V2 de Nero Compta :
+// Rôle : Routeur principal de Nero Compta :
 //        - Routes publiques : / (Landing) et /login
 //        - Onboarding post-inscription (/onboarding) & carrousel (/welcome)
 //        - Espace connecté (/app/*) avec AppShell, CommandPalette (Ctrl+K)
@@ -8,8 +8,7 @@
 // ============================================================================
 
 import React, { useState } from 'react';
-import { Routes, Route, Navigate, Link } from 'react-router-dom';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 
 import Landing from './pages/Landing';
@@ -25,6 +24,7 @@ import Welcome from './pages/Welcome';
 import AppShell from './components/common/AppShell';
 import CommandPalette from './components/common/CommandPalette';
 import AiCopilotDrawer from './components/common/AiCopilotDrawer';
+import PwaInstallBanner from './components/common/PwaInstallBanner';
 
 /**
  * Garde de route privée : vérifie la session ET redirige vers /onboarding
@@ -49,7 +49,6 @@ const PrivateRoute = ({ children, allowIncomplete = false }) => {
   return children;
 };
 
-
 function App() {
   // États globaux des 2 tiroirs/overlays accessibles partout dans l'app
   const [commandOpen, setCommandOpen] = useState(false);
@@ -62,7 +61,7 @@ function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
 
-        {/* Onboarding & futur carrousel */}
+        {/* Onboarding & guide de bienvenue */}
         <Route
           path="/onboarding"
           element={
@@ -106,6 +105,7 @@ function App() {
       {/* Outils globaux montés au-dessus des pages */}
       <CommandPalette open={commandOpen} onClose={() => setCommandOpen(false)} />
       <AiCopilotDrawer open={aiOpen} onClose={() => setAiOpen(false)} />
+      <PwaInstallBanner />
     </AuthProvider>
   );
 }
