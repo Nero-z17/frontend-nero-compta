@@ -378,7 +378,7 @@ const Login = () => {
          ==================================================================== */}
       <aside className="hidden lg:flex lg:col-span-6 relative overflow-hidden flex-col justify-between p-12 bg-[#090B0A] text-[#F2F5F3] border-r border-[#232A25]">
         <div
-          className="pointer-events-none absolute -top-32 -left-32 w-[480px] h-[480px] rounded-full opacity-20 blur-3xl"
+          className="pointer-events-none absolute -top-32 -left-32 w-120 h-120 rounded-full opacity-20 blur-3xl"
           style={{ background: 'radial-gradient(circle, #2FDD72 0%, transparent 70%)' }}
         />
 
