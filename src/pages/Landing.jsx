@@ -1,5 +1,5 @@
 // ============================================================================
-// frontend/src/pages/Landing.jsx (V2.2)
+// frontend/src/pages/Landing.jsx
 // Rôle : Page d'accueil éditoriale publique de Nero Compta (vitrine SaaS).
 //        - Hero éditorial avec présentation smartphone (PhoneMockup) + badges
 //        - Sections structurées : Le constat, Comment ça marche (4 étapes),
@@ -8,10 +8,9 @@
 // ============================================================================
 
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  Play,
   ShieldCheck,
   Wallet,
   Sun,
@@ -31,14 +30,11 @@ import { useLanguage } from '../context/LanguageContext';
 import PhoneMockup from '../components/common/PhoneMockup';
 
 const Landing = () => {
-  const { user, loginDemo } = useAuth();
+  const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { lang, setLanguage } = useLanguage();
-  const navigate = useNavigate();
 
   const isEn = lang === 'en';
-  const [demoLoading, setDemoLoading] = useState(false);
-  const [demoError, setDemoError] = useState('');
   const [openFaq, setOpenFaq] = useState(0);
 
   const heroBadges = isEn
@@ -216,30 +212,7 @@ const Landing = () => {
         ? 'You can configure FCFA, XOF, EUR or USD from onboarding or settings, and break down every client payment across MTN MoMo, Orange Money, Cash, Card or Other.'
         : 'Vous choisissez librement FCFA, XOF, EUR ou USD dès la configuration, et chaque encaissement client est ventilé entre MTN MoMo, Orange Money, Espèces, Carte ou Autre.',
     },
-    {
-      q: isEn ? 'Can I test the app before creating an account?' : 'Puis-je tester l’application avant de créer un compte ?',
-      a: isEn
-        ? 'Yes. Click "Try interactive demo" anywhere on this page to explore a pre-filled read-only workspace immediately with realistic accounts, sales and analytics.'
-        : 'Oui. Cliquez sur « Essayer la démo interactive » pour explorer immédiatement un espace complet en lecture seule avec des comptes, ventes et statistiques réalistes.',
-    },
   ];
-
-  const handleTryDemo = async () => {
-    try {
-      setDemoLoading(true);
-      setDemoError('');
-      await loginDemo();
-      navigate('/app');
-    } catch {
-      setDemoError(
-        isEn
-          ? 'Unable to launch the demo right now (make sure the backend is running).'
-          : 'Impossible de lancer la démo pour le moment (vérifiez que le backend tourne).'
-      );
-    } finally {
-      setDemoLoading(false);
-    }
-  };
 
   return (
     <div className="min-h-screen relative flex flex-col overflow-x-hidden">
@@ -299,20 +272,10 @@ const Landing = () => {
                 <ArrowRight className="w-4 h-4" />
               </Link>
             ) : (
-              <>
-                <Link to="/login" className="nc-btn nc-btn-secondary hidden sm:inline-flex">
-                  {isEn ? 'Sign in' : 'Connexion'}
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleTryDemo}
-                  disabled={demoLoading}
-                  className="nc-btn nc-btn-primary"
-                >
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  {demoLoading ? (isEn ? 'Loading...' : 'Chargement...') : isEn ? 'Live demo' : 'Démo live'}
-                </button>
-              </>
+              <Link to="/login" className="nc-btn nc-btn-primary">
+                {isEn ? 'Sign in' : 'Connexion'}
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             )}
           </div>
         </div>
@@ -362,38 +325,11 @@ const Landing = () => {
                   : 'Centralisez vos clients, chiffrez vos accès fournisseurs, suivez chaque encaissement MTN MoMo ou Orange Money et relancez vos expirations sur WhatsApp depuis un seul tableau de bord fluide sur mobile comme sur ordinateur.'}
               </p>
 
-              {demoError && (
-                <div
-                  className="text-sm px-4 py-2.5 rounded-xl border"
-                  style={{
-                    backgroundColor: 'var(--danger-soft)',
-                    color: 'var(--danger)',
-                    borderColor: 'var(--border)',
-                  }}
-                >
-                  {demoError}
-                </div>
-              )}
-
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={handleTryDemo}
-                  disabled={demoLoading}
-                  className="nc-btn nc-btn-primary h-12 px-6 text-[15px]"
-                >
-                  <Play className="w-4 h-4 fill-current" />
-                  {demoLoading
-                    ? isEn
-                      ? 'Opening demo...'
-                      : 'Ouverture de la démo...'
-                    : isEn
-                      ? 'Try interactive demo'
-                      : 'Essayer la démo interactive'}
-                </button>
-
-                <Link to="/login" className="nc-btn nc-btn-secondary h-12 px-6 text-[15px]">
-                  {isEn ? 'Private workspace' : 'Accès espace privé'}
+                <Link to={user ? '/app' : '/login'} className="nc-btn nc-btn-primary h-12 px-6 text-[15px]">
+                  {user
+                    ? isEn ? 'Open Dashboard' : 'Ouvrir le Tableau de bord'
+                    : isEn ? 'Get started' : 'Accéder à mon espace'}
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
@@ -679,27 +615,14 @@ const Landing = () => {
             </h2>
             <p className="text-sm sm:text-base max-w-lg mx-auto" style={{ color: 'var(--text-2)' }}>
               {isEn
-                ? 'Launch the interactive demo right now or sign in to your private workspace.'
-                : 'Explorez la démo interactive dès maintenant ou ouvrez votre espace privé.'}
+                ? 'Create your account or sign in to access your private workspace.'
+                : 'Créez votre compte ou connectez-vous pour ouvrir votre espace privé.'}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              <button
-                type="button"
-                onClick={handleTryDemo}
-                disabled={demoLoading}
-                className="nc-btn nc-btn-primary h-12 px-6 text-[15px]"
-              >
-                <Play className="w-4 h-4 fill-current" />
-                {demoLoading
-                  ? isEn
-                    ? 'Opening demo...'
-                    : 'Ouverture de la démo...'
-                  : isEn
-                    ? 'Try interactive demo'
-                    : 'Essayer la démo interactive'}
-              </button>
-              <Link to="/login" className="nc-btn nc-btn-secondary h-12 px-6 text-[15px]">
-                {isEn ? 'Create / Sign in' : 'Créer / Se connecter'}
+              <Link to={user ? '/app' : '/login'} className="nc-btn nc-btn-primary h-12 px-6 text-[15px]">
+                {user
+                  ? isEn ? 'Open Dashboard' : 'Ouvrir le Tableau de bord'
+                  : isEn ? 'Create / Sign in' : 'Créer / Se connecter'}
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>

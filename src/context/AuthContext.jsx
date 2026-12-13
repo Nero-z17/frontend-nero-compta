@@ -1,12 +1,11 @@
 // ============================================================================
 // frontend/src/context/AuthContext.jsx
-// Rôle : Gérer tout le cycle d'authentification SaaS de Nero Compta V2 :
+// Rôle : Gérer tout le cycle d'authentification SaaS de Nero Compta :
 //        - login (email ou username)
 //        - register + verifyEmail (OTP 6 chiffres) + resendOtp
 //        - forgotPassword + resetPassword (OTP 6 chiffres)
 //        - loginWithGoogle (ID Token vérifié côté backend)
 //        - completeOnboarding (username + langue + devise)
-//        - loginDemo (Mode Démo Portfolio lecture seule)
 //        - Déconnexion propre automatique si le JWT expire (événement 401)
 // ============================================================================
 
@@ -132,12 +131,6 @@ export const AuthProvider = ({ children }) => {
     return persistSession(res.data.token, res.data.user);
   };
 
-  // 9. Connexion 1-clic au compte vitrine Démo Portfolio
-  const loginDemo = async () => {
-    const res = await api.post('/auth/demo');
-    return persistSession(res.data.token, res.data.user);
-  };
-
   // 10. Déconnexion
   const logout = async () => {
     await playTransition(
@@ -148,8 +141,8 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
   };
 
-  const isDemo = user?.role === 'DEMO';
-  const needsOnboarding = Boolean(user && !user.onboarding_completed && !isDemo);
+  const isDemo = false;
+  const needsOnboarding = Boolean(user && !user.onboarding_completed);
 
   return (
     <AuthContext.Provider
@@ -167,7 +160,6 @@ export const AuthProvider = ({ children }) => {
         resetPassword,
         loginWithGoogle,
         completeOnboarding,
-        loginDemo,
         logout,
       }}
     >

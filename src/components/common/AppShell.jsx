@@ -18,7 +18,6 @@ import {
   Moon,
   LogOut,
   Search,
-  ShieldAlert,
   Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -26,7 +25,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 
 const AppShell = ({ onOpenCommandPalette, onOpenAi }) => {
-  const { user, isDemo, logout } = useAuth();
+  const { user, logout } = useAuth();
   const { theme, toggleTheme, privacyMode, togglePrivacy } = useTheme();
   const { lang, setLanguage, t } = useLanguage();
   const navigate = useNavigate();
@@ -42,7 +41,7 @@ const AppShell = ({ onOpenCommandPalette, onOpenAi }) => {
   // Bascule FR <-> EN partout (UI + localStorage + profil DB + réponses IA)
   const handleToggleLanguage = () => {
     const next = lang === 'fr' ? 'en' : 'fr';
-    setLanguage(next, { syncServer: !isDemo });
+    setLanguage(next, { syncServer: true });
   };
 
   // Définition des 5 espaces métier traduits dynamiquement
@@ -204,7 +203,7 @@ const AppShell = ({ onOpenCommandPalette, onOpenAi }) => {
             <div className="min-w-0">
               <p className="text-xs font-semibold truncate">{user?.username || 'Admin'}</p>
               <p className="text-[11px]" style={{ color: 'var(--text-3)' }}>
-                {isDemo ? t('nav.demoLabel') : user?.currency || 'FCFA'}
+                {user?.currency || 'FCFA'}
               </p>
             </div>
             <button
@@ -289,30 +288,6 @@ const AppShell = ({ onOpenCommandPalette, onOpenAi }) => {
             </button>
           </div>
         </header>
-
-        {/* Bandeau Mode Démo Portfolio */}
-        {isDemo && (
-          <div
-            className="px-4 py-2 text-xs font-medium flex items-center justify-between gap-3 border-b"
-            style={{
-              backgroundColor: 'var(--info-soft)',
-              color: 'var(--info)',
-              borderColor: 'var(--border)',
-            }}
-          >
-            <span className="flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 shrink-0" />
-              <span>{t('nav.demoBanner')}</span>
-            </span>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="underline font-semibold whitespace-nowrap"
-            >
-              {t('nav.quit')}
-            </button>
-          </div>
-        )}
 
         {/* Contenu de la route active */}
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-8 py-5 md:py-7 pb-24 md:pb-10">

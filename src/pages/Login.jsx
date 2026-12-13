@@ -1,8 +1,8 @@
 // ============================================================================
 // frontend/src/pages/Login.jsx
-// Rôle : Portail d'authentification complet de Nero Compta V2.
+// Rôle : Portail d'authentification complet de Nero Compta.
 //        Gère 5 états fluides dans une seule interface :
-//          - 'login'    : Connexion classique + Google + Démo + Mot de passe oublié
+//          - 'login'    : Connexion classique + Google + Mot de passe oublié
 //          - 'register' : Création de compte Email + MDP + Google
 //          - 'otp'      : Vérification d'email (6 cases dédiées)
 //          - 'forgot'   : Demande de code de réinitialisation par email
@@ -21,7 +21,6 @@ import {
   Lock,
   ShieldCheck,
   Sparkles,
-  Play,
   Sun,
   Moon,
   RefreshCw,
@@ -40,7 +39,6 @@ const Login = () => {
     forgotPassword,
     resetPassword,
     loginWithGoogle,
-    loginDemo,
   } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { lang, setLanguage } = useLanguage();
@@ -81,7 +79,7 @@ const Login = () => {
   };
 
   const redirectAfterAuth = (userData) => {
-    if (userData && !userData.onboarding_completed && userData.role !== 'DEMO') {
+    if (userData && !userData.onboarding_completed) {
       navigate('/onboarding');
     } else {
       navigate('/app');
@@ -337,19 +335,6 @@ const Login = () => {
     },
     });
 
-  // --- MODE DÉMO PORTFOLIO ---
-  const handleDemo = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      await loginDemo();
-      navigate('/app');
-    } catch {
-      setError(isEn ? 'Unable to launch demo mode.' : "Impossible d'ouvrir le mode démo.");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const hasGoogleClientId = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID);
   const showTabsAndOAuth = mode === 'login' || mode === 'register';
@@ -901,7 +886,7 @@ const Login = () => {
             </form>
           )}
 
-          {/* GOOGLE OAUTH + MODE DÉMO (affichés sur Login et Register uniquement) */}
+          {/* GOOGLE OAUTH (affiché sur Login et Register uniquement) */}
           {showTabsAndOAuth && (
             <>
               <div className="my-5 flex items-center gap-3">
@@ -962,20 +947,6 @@ const Login = () => {
                     )}
                   </div>
                 )}
-              </div>
-
-              <div className="mt-5 pt-4 border-t" style={{ borderColor: 'var(--border)' }}>
-                <button
-                  type="button"
-                  onClick={handleDemo}
-                  disabled={loading}
-                  className="w-full nc-btn nc-btn-secondary h-10 text-xs"
-                >
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  {isEn
-                    ? 'Explore Portfolio Demo Mode (no account)'
-                    : 'Explorer le Mode Démo Portfolio (sans compte)'}
-                </button>
               </div>
             </>
           )}
