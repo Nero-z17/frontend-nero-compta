@@ -910,8 +910,8 @@ const Dashboard = () => {
             )}
           </div>
 
-          <div className={`h-72 w-full ${blurClass}`}>
-            <ResponsiveContainer width="100%" height="100%">
+          <div className={`h-72 w-full min-w-0 ${blurClass}`}>
+            <ResponsiveContainer width="100%" height={288} minWidth={0}>
               {chartView === 'flow' ? (
                 <ComposedChart
                   data={evolution}
@@ -1073,8 +1073,8 @@ const Dashboard = () => {
             </div>
           ) : (
             <div className="flex-1 flex flex-col justify-between gap-4">
-              <div className="relative h-48 w-full">
-                <ResponsiveContainer width="100%" height="100%">
+              <div className="relative h-48 w-full min-w-0">
+                <ResponsiveContainer width="100%" height={192} minWidth={0}>
                   <PieChart>
                     <Pie
                       data={channelData}
