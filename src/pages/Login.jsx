@@ -63,6 +63,11 @@ const Login = () => {
   const [resendCooldown, setResendCooldown] = useState(0);
   const otpRefs = useRef([]);
 
+  // États de retour utilisateur et chargement
+  const [error, setError] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
+  const [loading, setLoading] = useState(false);
+
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
