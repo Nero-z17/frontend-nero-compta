@@ -43,6 +43,10 @@ import {
   Calendar,
   BarChart3,
   Activity,
+  CheckCircle2,
+  Circle,
+  X,
+  Rocket,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -290,6 +294,18 @@ const Dashboard = () => {
 
   const [briefing, setBriefing] = useState(null);
   const [briefingLoading, setBriefingLoading] = useState(false);
+  const [briefingOpen, setBriefingOpen] = useState(false);
+  const [briefingError, setBriefingError] = useState('');
+
+  // Guide de démarrage (affiché uniquement tant que l'utilisateur n'a pas encore fait sa 1re vente)
+  const [guideDismissed, setGuideDismissed] = useState(() => {
+    try {
+      return localStorage.getItem('nc_hide_getting_started') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [setupCounts, setSetupCounts] = useState({ loaded: false, services: 0, accounts: 0 });
 
   const requestIdRef = useRef(0);
 
@@ -342,26 +358,74 @@ const Dashboard = () => {
     async (forceRefresh = false) => {
       try {
         setBriefingLoading(true);
+        setBriefingError('');
         const params = new URLSearchParams({ lang });
         if (forceRefresh) params.set('refresh', 'true');
         const res = await api.get(`/ai/briefing?${params.toString()}`);
         setBriefing(res.data);
-      } catch {
+      } catch (err) {
         setBriefing(null);
+        setBriefingError(
+          err.response?.data?.error ||
+            (isEn
+              ? 'Unable to load the AI briefing right now.'
+              : 'Impossible de charger le débrief IA pour le moment.')
+        );
       } finally {
         setBriefingLoading(false);
       }
     },
-    [lang]
+    [lang, isEn]
   );
+
+  const handleOpenBriefing = () => {
+    setBriefingOpen(true);
+    if (!briefing) {
+      fetchBriefing(false);
+    }
+  };
 
   useEffect(() => {
     fetchOverview();
   }, [fetchOverview]);
 
   useEffect(() => {
-    fetchBriefing(false);
-  }, [fetchBriefing]);
+    setBriefing(null);
+    setBriefingOpen(false);
+    setBriefingError('');
+  }, [lang]);
+
+  const hasAnySales = useMemo(() => {
+    if (!data) return false;
+    const k = data.kpis || {};
+    if ((k.active_subscriptions_count || 0) > 0 || (k.cash_collected || 0) > 0) return true;
+    return Array.isArray(data.evolution) && data.evolution.some((r) => (r.cash_collected || 0) > 0);
+  }, [data]);
+
+  useEffect(() => {
+    if (initialLoading || guideDismissed || hasAnySales) return;
+    let active = true;
+    Promise.allSettled([api.get('/services'), api.get('/accounts')]).then(([srvRes, accRes]) => {
+      if (!active) return;
+      const servicesCount =
+        srvRes.status === 'fulfilled' && Array.isArray(srvRes.value.data) ? srvRes.value.data.length : 0;
+      const accountsCount =
+        accRes.status === 'fulfilled' && Array.isArray(accRes.value.data) ? accRes.value.data.length : 0;
+      setSetupCounts({ loaded: true, services: servicesCount, accounts: accountsCount });
+    });
+    return () => {
+      active = false;
+    };
+  }, [initialLoading, guideDismissed, hasAnySales]);
+
+  const handleDismissGuide = () => {
+    setGuideDismissed(true);
+    try {
+      localStorage.setItem('nc_hide_getting_started', '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   // Bascule propre vers un mois précis (ou Mois en cours si c'est le mois actuel)
   const handleSelectMonth = useCallback(
@@ -636,6 +700,141 @@ const Dashboard = () => {
       </div>
 
       {/* ====================================================================
+          0. GUIDE DE DÉMARRAGE (AUTO-MASQUÉ DÈS LA 1RE VENTE)
+         ==================================================================== */}
+      {!initialLoading && !guideDismissed && !hasAnySales && setupCounts.loaded && (
+        <div
+          className="nc-card p-5 border"
+          style={{
+            borderColor: 'var(--accent)',
+            backgroundColor: 'var(--surface)',
+          }}
+        >
+          <div className="flex items-start justify-between gap-3 mb-4">
+            <div className="flex items-center gap-3">
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+              >
+                <Rocket className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="font-display font-bold text-base">
+                    {isEn ? 'Getting started in 3 steps' : 'Bien démarrer en 3 étapes'}
+                  </h2>
+                  <span
+                    className="text-[11px] font-bold nc-mono px-2 py-0.5 rounded-full"
+                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                  >
+                    {(setupCounts.services > 0 ? 1 : 0) + (setupCounts.accounts > 0 ? 1 : 0)}/3
+                  </span>
+                </div>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--text-3)' }}>
+                  {isEn
+                    ? 'Follow this exact order to start selling cleanly. This guide disappears after your first sale.'
+                    : 'Suis cet ordre précis pour démarrer sans te perdre. Ce guide disparaîtra automatiquement après ta 1ʳᵉ vente.'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleDismissGuide}
+              title={isEn ? 'Hide guide' : 'Masquer le guide'}
+              className="p-1.5 rounded-lg transition hover:bg-[var(--surface-2)] shrink-0"
+              style={{ color: 'var(--text-3)' }}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {[
+              {
+                num: 1,
+                done: setupCounts.services > 0,
+                title: isEn ? 'Add your services' : 'Ajouter tes services',
+                desc:
+                  setupCounts.services > 0
+                    ? isEn
+                      ? `${setupCounts.services} service(s) ready in Stock.`
+                      : `${setupCounts.services} service(s) prêt(s) dans Stock.`
+                    : isEn
+                      ? 'Go to Stock → Services (Netflix, IPTV, Spotify...).'
+                      : 'Dans Stock → Services (Netflix, IPTV, Spotify...).',
+                to: '/app/inventaire',
+                cta: isEn ? 'Open Stock' : 'Aller dans Stock',
+              },
+              {
+                num: 2,
+                done: setupCounts.accounts > 0,
+                title: isEn ? 'Add a provider account' : 'Ajouter un compte fournisseur',
+                desc:
+                  setupCounts.accounts > 0
+                    ? isEn
+                      ? `${setupCounts.accounts} account(s) saved in Stock.`
+                      : `${setupCounts.accounts} compte(s) enregistré(s) dans Stock.`
+                    : isEn
+                      ? 'In Stock → Accounts, click "+ New account" (email, password, screens).'
+                      : 'Dans Stock → Comptes, clique sur « + Nouveau compte » (accès + écrans).',
+                to: '/app/inventaire',
+                cta: isEn ? 'Add an account' : 'Ajouter un compte',
+              },
+              {
+                num: 3,
+                done: false,
+                title: isEn ? 'Record your 1st Express Sale' : 'Faire ta 1ʳᵉ Vente Express',
+                desc: isEn
+                  ? 'In Sales → Express Sale, pick the client, collect payment and send WhatsApp access.'
+                  : 'Dans Ventes → Vente Express, choisis le client, encaisse et livre sur WhatsApp.',
+                to: '/app/ventes',
+                cta: isEn ? 'Go to Sales' : 'Aller dans Ventes',
+              },
+            ].map((step) => (
+              <div
+                key={step.num}
+                className="p-3.5 rounded-xl border flex flex-col justify-between gap-3"
+                style={{
+                  backgroundColor: step.done ? 'var(--surface-2)' : 'var(--surface-raised)',
+                  borderColor: step.done ? 'var(--border)' : 'var(--border)',
+                  opacity: step.done ? 0.85 : 1,
+                }}
+              >
+                <div className="flex items-start gap-2.5">
+                  {step.done ? (
+                    <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'var(--success)' }} />
+                  ) : (
+                    <Circle className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                  )}
+                  <div className="min-w-0">
+                    <p
+                      className={`text-xs font-bold ${step.done ? 'line-through' : ''}`}
+                      style={{ color: step.done ? 'var(--text-3)' : 'var(--text)' }}
+                    >
+                      {step.num}. {step.title}
+                    </p>
+                    <p className="text-[11px] mt-1 leading-relaxed" style={{ color: 'var(--text-3)' }}>
+                      {step.desc}
+                    </p>
+                  </div>
+                </div>
+                {!step.done && (
+                  <Link
+                    to={step.to}
+                    className="nc-btn nc-btn-ghost text-xs h-8 justify-between px-2.5"
+                    style={{ color: 'var(--accent-text)' }}
+                  >
+                    <span>{step.cta}</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </Link>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ====================================================================
           1. BENTO KPIs FINANCIERS (4 CARTES)
          ==================================================================== */}
       <div
@@ -765,47 +964,100 @@ const Dashboard = () => {
       </div>
 
       {/* ====================================================================
-          2. BRIEFING IA DU JOUR
+          2. BRIEFING IA DU JOUR (À LA DEMANDE — ZÉRO APPEL AUTO SUR COMPTE VIDE)
          ==================================================================== */}
       <div className="nc-card p-5">
-        <div className="flex items-center justify-between gap-3 mb-3">
-          <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             <div
-              className="w-8 h-8 rounded-xl flex items-center justify-center"
+              className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
               style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
             >
               <Sparkles className="w-4 h-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="font-display font-extrabold text-sm sm:text-base">{t('dashboard.briefingTitle')}</h2>
+              {!briefingOpen && (
+                <p className="text-xs mt-0.5" style={{ color: 'var(--text-3)' }}>
+                  {!initialLoading && !hasAnySales
+                    ? isEn
+                      ? 'Record your first sale to unlock Nira’s daily analysis.'
+                      : 'Enregistre ta 1ʳᵉ vente pour débloquer l’analyse quotidienne de Nira.'
+                    : isEn
+                    ? 'On-demand summary of your cash flow, margins, and upcoming renewals.'
+                    : 'Résumé à la demande de ta trésorerie, tes marges et tes renouvellements.'}
+                </p>
+              )}
             </div>
           </div>
-          <button
-            type="button"
-            disabled={briefingLoading}
-            onClick={() => fetchBriefing(true)}
-            className="nc-btn nc-btn-ghost h-8 px-2.5 text-xs"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${briefingLoading ? 'animate-spin' : ''}`} />
-            <span>{t('dashboard.refreshBriefing')}</span>
-          </button>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {!briefingOpen ? (
+              <button
+                type="button"
+                disabled={initialLoading || !hasAnySales}
+                onClick={handleOpenBriefing}
+                className="nc-btn nc-btn-primary h-9 px-3.5 text-xs disabled:opacity-45 disabled:cursor-not-allowed"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>
+                  {!initialLoading && !hasAnySales
+                    ? isEn
+                      ? 'Available after 1st sale'
+                      : 'Disponible dès la 1ʳᵉ vente'
+                    : isEn
+                    ? 'Show AI briefing'
+                    : 'Afficher le débrief IA'}
+                </span>
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled={briefingLoading}
+                  onClick={() => fetchBriefing(true)}
+                  className="nc-btn nc-btn-ghost h-8 px-2.5 text-xs"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${briefingLoading ? 'animate-spin' : ''}`} />
+                  <span>{t('dashboard.refreshBriefing')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBriefingOpen(false)}
+                  className="nc-btn nc-btn-ghost h-8 px-2.5 text-xs"
+                  style={{ color: 'var(--text-3)' }}
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>{isEn ? 'Hide' : 'Masquer'}</span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
-        {briefingLoading ? (
-          <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-            {t('dashboard.briefingLoading')}
-          </p>
-        ) : briefing?.briefing?.summary_markdown || briefing?.content ? (
-          <div
-            className={`text-xs sm:text-sm leading-relaxed whitespace-pre-wrap p-3.5 rounded-xl border ${blurClass}`}
-            style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--text-2)' }}
-          >
-            {cleanAiText(briefing?.briefing?.summary_markdown || briefing?.content)}
+        {briefingOpen && (
+          <div className="mt-3">
+            {briefingLoading ? (
+              <p className="text-xs" style={{ color: 'var(--text-3)' }}>
+                {t('dashboard.briefingLoading')}
+              </p>
+            ) : briefingError ? (
+              <p className="text-xs font-medium" style={{ color: 'var(--danger)' }}>
+                {briefingError}
+              </p>
+            ) : briefing?.briefing?.summary_markdown || briefing?.content ? (
+              <div
+                className={`text-xs sm:text-sm leading-relaxed whitespace-pre-wrap p-3.5 rounded-xl border ${blurClass}`}
+                style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)', color: 'var(--text-2)' }}
+              >
+                {cleanAiText(briefing?.briefing?.summary_markdown || briefing?.content)}
+              </div>
+            ) : (
+              <p className="text-xs" style={{ color: 'var(--text-3)' }}>
+                {t('dashboard.briefingEmpty')}
+              </p>
+            )}
           </div>
-        ) : (
-          <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-            {t('dashboard.briefingEmpty')}
-          </p>
         )}
       </div>
 

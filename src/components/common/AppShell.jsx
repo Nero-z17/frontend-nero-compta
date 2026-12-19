@@ -197,20 +197,43 @@ const AppShell = ({ onOpenCommandPalette, onOpenAi }) => {
           </div>
 
           <div
-            className="flex items-center justify-between px-3 py-2 rounded-xl"
+            className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl"
             style={{ backgroundColor: 'var(--surface-2)' }}
           >
-            <div className="min-w-0">
-              <p className="text-xs font-semibold truncate">{user?.username || 'Admin'}</p>
-              <p className="text-[11px]" style={{ color: 'var(--text-3)' }}>
-                {user?.currency || 'FCFA'}
-              </p>
-            </div>
+            <NavLink
+              to="/app/parametres"
+              className="flex items-center gap-2.5 min-w-0 flex-1 group"
+              title={t('nav.settings')}
+            >
+              {user?.avatar_url ? (
+                <img
+                  src={user.avatar_url}
+                  alt={user?.username || 'Profil'}
+                  className="w-8 h-8 rounded-full object-cover shrink-0 border"
+                  style={{ borderColor: 'var(--border)' }}
+                />
+              ) : (
+                <div
+                  className="w-8 h-8 rounded-full flex items-center justify-center font-display font-extrabold text-xs shrink-0"
+                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                >
+                  {(user?.username || user?.email || 'U').slice(0, 2).toUpperCase()}
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-semibold truncate group-hover:underline">
+                  {user?.username || 'Admin'}
+                </p>
+                <p className="text-[11px]" style={{ color: 'var(--text-3)' }}>
+                  {user?.currency || 'FCFA'}
+                </p>
+              </div>
+            </NavLink>
             <button
               type="button"
               onClick={handleLogout}
               title={t('nav.logout')}
-              className="p-1.5 rounded-lg transition hover:opacity-80"
+              className="p-1.5 rounded-lg transition hover:opacity-80 shrink-0"
               style={{ color: 'var(--danger)' }}
             >
               <LogOut className="w-4 h-4" />
@@ -240,7 +263,28 @@ const AppShell = ({ onOpenCommandPalette, onOpenAi }) => {
             </span>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
+            <NavLink
+              to="/app/parametres"
+              title={t('nav.settings')}
+              className="shrink-0"
+            >
+              {user?.avatar_url ? (
+                <img
+                  src={user.avatar_url}
+                  alt={user?.username || 'Profil'}
+                  className="w-7 h-7 rounded-full object-cover border"
+                  style={{ borderColor: 'var(--border)' }}
+                />
+              ) : (
+                <div
+                  className="w-7 h-7 rounded-full flex items-center justify-center font-display font-extrabold text-[10px]"
+                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                >
+                  {(user?.username || user?.email || 'U').slice(0, 2).toUpperCase()}
+                </div>
+              )}
+            </NavLink>
             <button
               type="button"
               onClick={onOpenAi}

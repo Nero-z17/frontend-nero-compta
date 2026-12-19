@@ -32,6 +32,7 @@ import {
   X,
   MessageCircle,
   AlertTriangle,
+  Search,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -87,6 +88,7 @@ const Inventory = () => {
   // Filtres
   const [filterServiceId, setFilterServiceId] = useState('ALL');
   const [filterStatus, setFilterStatus] = useState('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
 
   // Révélation mots de passe & feedback copie
   const [revealedIds, setRevealedIds] = useState({});
@@ -174,10 +176,30 @@ const Inventory = () => {
 
   const accountBasedServices = services.filter((s) => s.type === 'ACCOUNT_BASED');
 
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const digitsSearch = searchQuery.replace(/\D/g, '');
+
   const filteredAccounts = accounts.filter((acc) => {
     if (filterServiceId !== 'ALL' && acc.service_id !== filterServiceId) return false;
-    if (filterStatus !== 'ALL' && acc.status !== filterStatus) return false;
-    return true;
+    if (!normalizedSearch && filterStatus !== 'ALL' && acc.status !== filterStatus) return false;
+    if (!normalizedSearch) return true;
+
+    const haystacks = [
+      acc.label,
+      acc.email,
+      acc.service?.name,
+      acc.card_info,
+      acc.notes,
+      ...(acc.profiles || []).flatMap((p) => [p.name, p.pin_code]),
+    ];
+    if (haystacks.some((val) => String(val || '').toLowerCase().includes(normalizedSearch))) {
+      return true;
+    }
+    if (digitsSearch.length > 0) {
+      const cardDigits = String(acc.card_info || '').replace(/\D/g, '');
+      if (cardDigits.includes(digitsSearch)) return true;
+    }
+    return false;
   });
 
   // --- OUVERTURE MODALES SERVICE (Créer / Modifier) ---
@@ -613,8 +635,37 @@ const Inventory = () => {
             </div>
           )}
 
-          {/* Filtres */}
+          {/* Recherche & Filtres */}
           <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[210px] max-w-sm">
+              <Search
+                className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2"
+                style={{ color: 'var(--text-3)' }}
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={
+                  isEn
+                    ? 'Search account, email, service, card, profile...'
+                    : 'Chercher compte, email, service, carte, profil...'
+                }
+                className="nc-input h-9 pl-9 pr-8 text-xs"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded hover:opacity-80"
+                  style={{ color: 'var(--text-3)' }}
+                  aria-label={isEn ? 'Clear search' : 'Effacer la recherche'}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
             <select
               value={filterServiceId}
               onChange={(e) => setFilterServiceId(e.target.value)}
@@ -915,11 +966,35 @@ const Inventory = () => {
                               disabled={isDemo}
                               onClick={() => handleRenewAccount(acc)}
                               className={`nc-btn h-8 px-3 text-xs ${
-                                isDueSoon ? 'nc-btn-primary' : 'nc-btn-secondary'
+                                isDueSoon || acc.status === 'EXPIRED' ? 'nc-btn-primary' : 'nc-btn-secondary'
                               }`}
                             >
                               <RefreshCw className="w-3.5 h-3.5" />
                               {isEn ? 'Renew' : 'Renouveler'}
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            disabled={isDemo}
+                            onClick={() => openEditAccount(acc)}
+                            className="nc-btn nc-btn-secondary h-8 px-2.5 text-xs"
+                            title={isEn ? 'Edit account' : 'Modifier le compte'}
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">{isEn ? 'Edit' : 'Modifier'}</span>
+                          </button>
+
+                          {/* Pause / Reprendre uniquement sur un compte actif ou en pause (jamais sur un expiré/impayé) */}
+                          {!isUnpaidAccount && acc.status !== 'EXPIRED' && (
+                            <button
+                              type="button"
+                              disabled={isDemo}
+                              onClick={() => handleTogglePause(acc)}
+                              className="nc-btn nc-btn-secondary h-8 px-2.5 text-xs"
+                              title={acc.status === 'PAUSED' ? (isEn ? 'Resume' : 'Reprendre') : (isEn ? 'Pause' : 'Mettre en pause')}
+                            >
+                              {acc.status === 'PAUSED' ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
                             </button>
                           )}
 
@@ -931,31 +1006,7 @@ const Inventory = () => {
                             title={isEn ? 'Duplicate this account' : 'Dupliquer ce compte'}
                           >
                             <CopyPlus className="w-3.5 h-3.5" />
-                            <span>{isEn ? 'Duplicate' : 'Dupliquer'}</span>
                           </button>
-
-                          <button
-                            type="button"
-                            disabled={isDemo}
-                            onClick={() => openEditAccount(acc)}
-                            className="nc-btn nc-btn-secondary h-8 px-2.5 text-xs"
-                            title={isEn ? 'Edit account' : 'Modifier le compte'}
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-
-                          {/* Bouton Pause / Reprendre masqué tant que le 1er mois n'a pas été payé */}
-                          {!isUnpaidAccount && (
-                            <button
-                              type="button"
-                              disabled={isDemo}
-                              onClick={() => handleTogglePause(acc)}
-                              className="nc-btn nc-btn-secondary h-8 px-2.5 text-xs"
-                              title={acc.status === 'PAUSED' ? (isEn ? 'Resume' : 'Reprendre') : (isEn ? 'Pause' : 'Pause')}
-                            >
-                              {acc.status === 'PAUSED' ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-                            </button>
-                          )}
 
                           <button
                             type="button"

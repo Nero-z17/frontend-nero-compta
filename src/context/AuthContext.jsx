@@ -125,9 +125,9 @@ export const AuthProvider = ({ children }) => {
     return persistSession(res.data.token, res.data.user);
   };
 
-  // 8. Finalisation de l'onboarding (choix du username, langue, devise)
-  const completeOnboarding = async ({ username, language, currency }) => {
-    const res = await api.post('/auth/onboarding', { username, language, currency });
+  // 8. Finalisation de l'onboarding (username, langue, devise + services de départ optionnels)
+  const completeOnboarding = async ({ username, language, currency, services = [] }) => {
+    const res = await api.post('/auth/onboarding', { username, language, currency, services });
     return persistSession(res.data.token, res.data.user);
   };
 

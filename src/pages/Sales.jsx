@@ -166,12 +166,13 @@ const Sales = () => {
     agreed_price: '',
     unit_cost: '',
     initial_payment: '',
-    payment_method: 'MTN_MOMO',
+    payment_method: 'ORANGE_MONEY',
     payment_reference: '',
     start_date: new Date().toISOString().split('T')[0],
     notes: '',
   });
   const [saleSubmitting, setSaleSubmitting] = useState(false);
+  const [clientPickerSearch, setClientPickerSearch] = useState('');
 
   // Formulaire Client (création ou édition)
   const [clientForm, setClientForm] = useState({ name: '', whatsapp_number: '', note: '' });
@@ -179,7 +180,7 @@ const Sales = () => {
   // Formulaire Encaissement rapide
   const [payForm, setPayForm] = useState({
     amount: '',
-    method: 'MTN_MOMO',
+    method: 'ORANGE_MONEY',
     reference: '',
     note: '',
   });
@@ -246,26 +247,29 @@ const Sales = () => {
   );
 
   const normalizedQuery = search.trim().toLowerCase();
-  const normalizedPhoneQuery = search.replace(/\s+/g, '').toLowerCase();
+  const digitsQuery = search.replace(/\D/g, '');
 
-  // Pré-filtre commun (service + recherche texte) pour des compteurs Actifs/Expirés exacts
+  // Pré-filtre commun (service + recherche universelle : nom, numéro début/milieu/fin, compte, profil, service)
   const baseFilteredSubscriptions = useMemo(() => {
     const baseList = activeTab === 'unpaid' ? unpaidSubs : subscriptions;
     return baseList.filter((sub) => {
       if (filterServiceId !== 'ALL' && sub.service_id !== filterServiceId) return false;
       if (!normalizedQuery) return true;
       const nameMatch = (sub.client?.name || '').toLowerCase().includes(normalizedQuery);
-      const phoneMatch = (sub.client?.whatsapp_number || '')
-        .replace(/\s+/g, '')
-        .toLowerCase()
-        .includes(normalizedPhoneQuery);
+      const noteMatch = (sub.client?.note || '').toLowerCase().includes(normalizedQuery);
+      const rawPhone = (sub.client?.whatsapp_number || '').toLowerCase();
+      const phoneDigits = rawPhone.replace(/\D/g, '');
+      const phoneMatch =
+        rawPhone.includes(normalizedQuery) ||
+        (digitsQuery.length > 0 && phoneDigits.includes(digitsQuery));
       const serviceMatch = (sub.service?.name || '').toLowerCase().includes(normalizedQuery);
+      const profileMatch = (sub.profile?.name || '').toLowerCase().includes(normalizedQuery);
       const accountMatch =
         (sub.profile?.account?.email || '').toLowerCase().includes(normalizedQuery) ||
         (sub.profile?.account?.label || '').toLowerCase().includes(normalizedQuery);
-      return nameMatch || phoneMatch || serviceMatch || accountMatch;
+      return nameMatch || noteMatch || phoneMatch || serviceMatch || profileMatch || accountMatch;
     });
-  }, [activeTab, unpaidSubs, subscriptions, filterServiceId, normalizedQuery, normalizedPhoneQuery]);
+  }, [activeTab, unpaidSubs, subscriptions, filterServiceId, normalizedQuery, digitsQuery]);
 
   const statusCounts = useMemo(() => {
     let active = 0;
@@ -281,10 +285,14 @@ const Sales = () => {
     };
   }, [baseFilteredSubscriptions]);
 
+  // Dès qu'une recherche texte est saisie, on cherche dans TOUS les statuts (actifs + expirés)
+  // pour ne jamais masquer un ancien client ou un numéro recherché.
   const filteredSubscriptions = useMemo(() => {
-    if (activeTab === 'unpaid' || filterStatus === 'ALL') return baseFilteredSubscriptions;
+    if (activeTab === 'unpaid' || filterStatus === 'ALL' || normalizedQuery) {
+      return baseFilteredSubscriptions;
+    }
     return baseFilteredSubscriptions.filter((sub) => sub.status === filterStatus);
-  }, [activeTab, filterStatus, baseFilteredSubscriptions]);
+  }, [activeTab, filterStatus, normalizedQuery, baseFilteredSubscriptions]);
 
   // Regroupe les abonnements par client (mode secondaire "Par client")
   const groupedSalesByClient = useMemo(() => {
@@ -416,12 +424,55 @@ const Sales = () => {
 
   const filteredClients = useMemo(() => {
     if (!normalizedQuery) return clients;
-    return clients.filter(
-      (c) =>
-        c.name.toLowerCase().includes(normalizedQuery) ||
-        c.whatsapp_number.replace(/\s+/g, '').toLowerCase().includes(normalizedPhoneQuery)
-    );
-  }, [clients, normalizedQuery, normalizedPhoneQuery]);
+    return clients.filter((c) => {
+      if ((c.name || '').toLowerCase().includes(normalizedQuery)) return true;
+      if ((c.note || '').toLowerCase().includes(normalizedQuery)) return true;
+      const rawPhone = (c.whatsapp_number || '').toLowerCase();
+      const phoneDigits = rawPhone.replace(/\D/g, '');
+      if (rawPhone.includes(normalizedQuery)) return true;
+      if (digitsQuery.length > 0 && phoneDigits.includes(digitsQuery)) return true;
+      // Cherche aussi dans les comptes, profils et services de ce client
+      return subscriptions.some((s) => {
+        if (s.client_id !== c.id) return false;
+        return (
+          (s.service?.name || '').toLowerCase().includes(normalizedQuery) ||
+          (s.profile?.name || '').toLowerCase().includes(normalizedQuery) ||
+          (s.profile?.account?.email || '').toLowerCase().includes(normalizedQuery) ||
+          (s.profile?.account?.label || '').toLowerCase().includes(normalizedQuery)
+        );
+      });
+    });
+  }, [clients, subscriptions, normalizedQuery, digitsQuery]);
+
+  // Clients filtrés en temps réel pour le sélecteur de recherche dans Vente Express
+  const pickerFilteredClients = useMemo(() => {
+    const q = clientPickerSearch.trim().toLowerCase();
+    const qDigits = clientPickerSearch.replace(/\D/g, '');
+    if (!q) return clients;
+    return clients.filter((c) => {
+      if ((c.name || '').toLowerCase().includes(q)) return true;
+      const rawPhone = (c.whatsapp_number || '').toLowerCase();
+      const phoneDigits = rawPhone.replace(/\D/g, '');
+      return rawPhone.includes(q) || (qDigits.length > 0 && phoneDigits.includes(qDigits));
+    });
+  }, [clients, clientPickerSearch]);
+
+  const selectedSaleClient = useMemo(
+    () => clients.find((c) => c.id === saleForm.client_id) || null,
+    [clients, saleForm.client_id]
+  );
+
+  // Ouvre Vente Express pré-remplie avec un client précis (ou vierge)
+  const openSaleForClient = (client = null) => {
+    setSelectedClientDetail(null);
+    setClientPickerSearch('');
+    setSaleForm((prev) => ({
+      ...prev,
+      client_id: client?.id || '',
+      payment_method: prev.payment_method || 'ORANGE_MONEY',
+    }));
+    setShowSaleDrawer(true);
+  };
 
   // Profils disponibles pour un service donné (utilisé dans Vente Express, Édition & Migration)
   const getProfilesForService = useCallback(
@@ -479,10 +530,18 @@ const Sales = () => {
   const handleCreateSale = async (e) => {
     e.preventDefault();
     if (isDemo) return toast.warning(t('common.demoBlocked'));
+    if (!saleForm.client_id) {
+      return toast.error(isEn ? 'Please select a client first.' : 'Veuillez sélectionner un client.');
+    }
     setSaleSubmitting(true);
     try {
-      await api.post('/subscriptions', saleForm);
+      const res = await api.post('/subscriptions', saleForm);
+      const createdSub = res.data;
+      const clientObj = clients.find((c) => c.id === saleForm.client_id);
+      const serviceObj = services.find((s) => s.id === saleForm.service_id);
+
       setShowSaleDrawer(false);
+      setClientPickerSearch('');
       setSaleForm({
         client_id: '',
         service_id: '',
@@ -493,13 +552,30 @@ const Sales = () => {
         agreed_price: '',
         unit_cost: '',
         initial_payment: '',
-        payment_method: 'MTN_MOMO',
+        payment_method: 'ORANGE_MONEY',
         payment_reference: '',
         start_date: new Date().toISOString().split('T')[0],
         notes: '',
       });
       await fetchAll();
       toast.success(t('sales.saleCreated'));
+
+      // Ouvre immédiatement la fenêtre de livraison des accès (WhatsApp / Copier en 1 clic)
+      if (createdSub?.id) {
+        try {
+          const deliverRes = await api.post(`/subscriptions/${createdSub.id}/deliver`, {
+            language: lang,
+          });
+          setDeliveryPreview({
+            justCreated: true,
+            clientName: createdSub.client?.name || clientObj?.name || '',
+            serviceName: createdSub.service?.name || serviceObj?.name || '',
+            ...deliverRes.data,
+          });
+        } catch (deliverErr) {
+          console.error('[Vente Express -> deliver] Erreur :', deliverErr);
+        }
+      }
     } catch (err) {
       toast.error(err.response?.data?.error || t('common.errorGeneric'));
     } finally {
@@ -674,7 +750,7 @@ const Sales = () => {
       agreed_price: String(sub.agreed_price ?? ''),
       unit_cost: sub.unit_cost !== null && sub.unit_cost !== undefined ? String(sub.unit_cost) : '',
       start_date: sub.start_date ? new Date(sub.start_date).toISOString().split('T')[0] : '',
-      status: sub.status || 'ACTIVE',
+      status: sub.status === 'CANCELLED' || sub.status === 'SUSPENDED' ? sub.status : 'AUTO',
       notes: sub.notes || '',
     });
   };
@@ -1004,7 +1080,7 @@ const Sales = () => {
             <UserPlus className="w-4 h-4" />
             <span>{t('sales.newClient')}</span>
           </button>
-          <button type="button" onClick={() => setShowSaleDrawer(true)} className="nc-btn nc-btn-primary">
+          <button type="button" onClick={() => openSaleForClient(null)} className="nc-btn nc-btn-primary">
             <Plus className="w-4 h-4" />
             <span>{t('sales.expressSale')}</span>
           </button>
@@ -1034,9 +1110,24 @@ const Sales = () => {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('sales.searchPlaceholder')}
-              className="nc-input pl-9"
+              placeholder={
+                isEn
+                  ? 'Name, phone (any digits), account, service...'
+                  : 'Nom, numéro (début, milieu, fin), compte, service...'
+              }
+              className="nc-input pl-9 pr-8"
             />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded hover:opacity-80"
+                style={{ color: 'var(--text-3)' }}
+                aria-label={isEn ? 'Clear search' : 'Effacer la recherche'}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           {activeTab !== 'clients' && (
@@ -1105,12 +1196,22 @@ const Sales = () => {
           {/* Pilules rapides de statut : Actifs par défaut */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
+              {normalizedQuery && filterStatus !== 'ALL' && (
+                <span
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold"
+                  style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                >
+                  {isEn
+                    ? `Searching all statuses (${statusCounts.ALL})`
+                    : `Recherche dans tous les statuts (${statusCounts.ALL})`}
+                </span>
+              )}
               {[
                 { id: 'ACTIVE', label: t('sales.statusActive'), count: statusCounts.ACTIVE },
                 { id: 'EXPIRED', label: t('sales.statusExpired'), count: statusCounts.EXPIRED },
                 { id: 'ALL', label: t('sales.allStatuses'), count: statusCounts.ALL },
               ].map((pill) => {
-                const isSelected = filterStatus === pill.id;
+                const isSelected = !normalizedQuery && filterStatus === pill.id;
                 return (
                   <button
                     key={pill.id}
@@ -1500,7 +1601,21 @@ const Sales = () => {
                       </p>
                     </div>
                   </div>
-                  <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text-3)' }} />
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openSaleForClient(clt);
+                      }}
+                      className="nc-btn nc-btn-primary px-2.5 py-1.5 text-[11px]"
+                      title={isEn ? 'New sale for this client' : 'Nouvelle vente pour ce client'}
+                    >
+                      <Zap className="w-3.5 h-3.5" />
+                      <span>{isEn ? 'Sell' : 'Vendre'}</span>
+                    </button>
+                    <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text-3)' }} />
+                  </div>
                 </div>
               );
             })}
@@ -1525,22 +1640,156 @@ const Sales = () => {
             </div>
 
             <form onSubmit={handleCreateSale} className="flex-1 overflow-y-auto p-5 space-y-4">
-              {/* Sélection Client */}
+              {/* Sélection Client avec recherche instantanée */}
               <div>
-                <label className="block text-xs font-semibold mb-1.5">Client *</label>
-                <select
-                  required
-                  className="nc-input"
-                  value={saleForm.client_id}
-                  onChange={(e) => setSaleForm({ ...saleForm, client_id: e.target.value })}
-                >
-                  <option value="">{isEn ? 'Select a client...' : 'Choisir un client...'}</option>
-                  {clients.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.whatsapp_number})
-                    </option>
-                  ))}
-                </select>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold">Client *</label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const raw = clientPickerSearch.trim();
+                      const looksLikePhone = /^[+\d\s\-().]{5,}$/.test(raw);
+                      setEditingClient(null);
+                      setClientForm({
+                        name: looksLikePhone ? '' : raw,
+                        whatsapp_number: looksLikePhone ? raw : '',
+                        note: '',
+                      });
+                      setShowClientDrawer(true);
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold hover:underline"
+                    style={{ color: 'var(--accent-text)' }}
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>{isEn ? 'New client' : 'Nouveau client'}</span>
+                  </button>
+                </div>
+
+                {selectedSaleClient ? (
+                  <div
+                    className="flex items-center justify-between gap-3 p-3 rounded-xl border"
+                    style={{
+                      backgroundColor: 'var(--accent-soft)',
+                      borderColor: 'var(--accent)',
+                    }}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className="w-8 h-8 rounded-lg flex items-center justify-center font-display font-extrabold text-xs shrink-0"
+                        style={{ backgroundColor: 'var(--surface)', color: 'var(--accent-text)' }}
+                      >
+                        {getInitials(selectedSaleClient.name)}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold truncate">{selectedSaleClient.name}</p>
+                        <p className="text-xs nc-mono truncate" style={{ color: 'var(--text-2)' }}>
+                          {selectedSaleClient.whatsapp_number}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSaleForm((prev) => ({ ...prev, client_id: '' }));
+                        setClientPickerSearch('');
+                      }}
+                      className="nc-btn nc-btn-secondary px-2.5 py-1 text-xs shrink-0"
+                    >
+                      {isEn ? 'Change' : 'Changer'}
+                    </button>
+                  </div>
+                ) : (
+                  <div
+                    className="rounded-xl border overflow-hidden"
+                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
+                  >
+                    <div className="relative border-b" style={{ borderColor: 'var(--border)' }}>
+                      <Search
+                        className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2"
+                        style={{ color: 'var(--text-3)' }}
+                      />
+                      <input
+                        type="text"
+                        value={clientPickerSearch}
+                        onChange={(e) => setClientPickerSearch(e.target.value)}
+                        placeholder={
+                          isEn
+                            ? 'Search client by name or phone digits...'
+                            : 'Rechercher par nom ou bout de numéro...'
+                        }
+                        className="w-full pl-9 pr-8 py-2.5 text-sm bg-transparent outline-none"
+                        style={{ color: 'var(--text)' }}
+                      />
+                      {clientPickerSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setClientPickerSearch('')}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2"
+                          style={{ color: 'var(--text-3)' }}
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="max-h-48 overflow-y-auto divide-y" style={{ borderColor: 'var(--border)' }}>
+                      {pickerFilteredClients.length === 0 ? (
+                        <div className="p-4 text-center space-y-2">
+                          <p className="text-xs" style={{ color: 'var(--text-3)' }}>
+                            {isEn ? 'No matching client found.' : 'Aucun client trouvé.'}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const raw = clientPickerSearch.trim();
+                              const looksLikePhone = /^[+\d\s\-().]{5,}$/.test(raw);
+                              setEditingClient(null);
+                              setClientForm({
+                                name: looksLikePhone ? '' : raw,
+                                whatsapp_number: looksLikePhone ? raw : '',
+                                note: '',
+                              });
+                              setShowClientDrawer(true);
+                            }}
+                            className="nc-btn nc-btn-primary text-xs px-3 py-1.5"
+                          >
+                            <UserPlus className="w-3.5 h-3.5" />
+                            <span>
+                              {isEn ? 'Create this client' : 'Créer ce client'}
+                            </span>
+                          </button>
+                        </div>
+                      ) : (
+                        pickerFilteredClients.slice(0, 40).map((c) => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => {
+                              setSaleForm((prev) => ({ ...prev, client_id: c.id }));
+                              setClientPickerSearch('');
+                            }}
+                            className="w-full px-3 py-2 text-left flex items-center justify-between gap-2 transition hover:bg-[var(--surface-2)]"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold truncate">{c.name}</p>
+                              <p className="text-xs nc-mono truncate" style={{ color: 'var(--text-3)' }}>
+                                {c.whatsapp_number}
+                              </p>
+                            </div>
+                            <ChevronRight className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-3)' }} />
+                          </button>
+                        ))
+                      )}
+                      {pickerFilteredClients.length > 40 && (
+                        <p className="px-3 py-2 text-[11px] text-center" style={{ color: 'var(--text-3)' }}>
+                          {isEn
+                            ? `Showing 40 of ${pickerFilteredClients.length} clients — type to narrow down.`
+                            : `40 affichés sur ${pickerFilteredClients.length} — tapez quelques lettres ou chiffres pour filtrer.`}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Sélection Service */}
@@ -1822,6 +2071,15 @@ const Sales = () => {
                 </p>
               )}
 
+              <button
+                type="button"
+                onClick={() => openSaleForClient(selectedClientDetail)}
+                className="nc-btn nc-btn-primary w-full text-xs py-2.5"
+              >
+                <Zap className="w-4 h-4" />
+                <span>{isEn ? 'New sale for this client' : 'Nouvelle vente pour ce client'}</span>
+              </button>
+
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -2082,8 +2340,10 @@ const Sales = () => {
                     value={editSubForm.status}
                     onChange={(e) => setEditSubForm({ ...editSubForm, status: e.target.value })}
                   >
-                    <option value="ACTIVE">{t('sales.statusActive')}</option>
-                    <option value="EXPIRED">{t('sales.statusExpired')}</option>
+                    <option value="AUTO">
+                      {isEn ? 'Automatic (by end date)' : 'Automatique (selon la date de fin)'}
+                    </option>
+                    <option value="SUSPENDED">{isEn ? 'Suspended' : 'Suspendu'}</option>
                     <option value="CANCELLED">{t('sales.statusCancelled')}</option>
                   </select>
                 </div>
@@ -2104,6 +2364,15 @@ const Sales = () => {
           <div className="nc-card w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <div>
+                {deliveryPreview.justCreated && (
+                  <span
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold mb-1"
+                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    {isEn ? 'Sale saved! Deliver access now' : 'Vente enregistrée ! Livrer les accès'}
+                  </span>
+                )}
                 <h3 className="font-display font-extrabold text-base">{t('sales.sendAccess')}</h3>
                 <p className="text-xs" style={{ color: 'var(--text-3)' }}>
                   {deliveryPreview.clientName} — {deliveryPreview.serviceName}
