@@ -6,7 +6,7 @@
 
 const en = {
   nav: {
-    dashboard: 'Dashboarddddd',
+    dashboard: 'Dashboard',
     dashboardShort: 'Home',
     sales: 'Sales & Clients',
     salesShort: 'Sales',
