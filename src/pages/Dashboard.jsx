@@ -614,10 +614,10 @@ const Dashboard = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 self-start xl:self-auto">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full xl:w-auto">
           {/* Bascule Mois en cours / Vue globale */}
           <div
-            className="inline-flex p-1 rounded-xl border"
+            className="grid grid-cols-2 sm:inline-flex p-1 rounded-xl border w-full sm:w-auto"
             style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
           >
             <button
@@ -626,7 +626,7 @@ const Dashboard = () => {
                 setSelectedMonth(currentMonthKey);
                 setPeriodMode('current');
               }}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-center whitespace-nowrap"
               style={{
                 backgroundColor: periodMode === 'current' ? 'var(--accent-soft)' : 'transparent',
                 color: periodMode === 'current' ? 'var(--accent-text)' : 'var(--text-2)',
@@ -637,7 +637,7 @@ const Dashboard = () => {
             <button
               type="button"
               onClick={() => setPeriodMode('global')}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-center whitespace-nowrap"
               style={{
                 backgroundColor: periodMode === 'global' ? 'var(--accent-soft)' : 'transparent',
                 color: periodMode === 'global' ? 'var(--accent-text)' : 'var(--text-2)',
@@ -649,7 +649,7 @@ const Dashboard = () => {
 
           {/* Sélecteur de mois précis avec flèches ‹ › */}
           <div
-            className="inline-flex items-center p-1 rounded-xl border gap-0.5"
+            className="flex sm:inline-flex items-center justify-between p-1 rounded-xl border gap-0.5 w-full sm:w-auto"
             style={{
               backgroundColor: 'var(--surface)',
               borderColor: periodMode === 'month' ? 'var(--accent)' : 'var(--border)',

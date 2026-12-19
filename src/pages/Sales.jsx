@@ -873,7 +873,7 @@ const Sales = () => {
    */
   const renderSubscriptionRow = (
     sub,
-    { showClientHeader = true, nested = false, insideAccount = false } = {}
+    { showClientHeader = true, nested = false, insideAccount = false, compact = false } = {}
   ) => {
     const countdown = getCountdownInfo(sub.end_date, sub.status, lang);
     const remaining = Math.max(0, sub.agreed_price - sub.amount_paid);
@@ -882,7 +882,9 @@ const Sales = () => {
     return (
       <div
         key={sub.id}
-        className={`flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${
+        className={`flex flex-col ${
+          compact ? '' : 'lg:flex-row lg:items-center'
+        } justify-between gap-3 ${
           nested ? 'p-3.5 rounded-xl border' : 'nc-card p-4'
         }`}
         style={nested ? { backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' } : undefined}
@@ -965,8 +967,13 @@ const Sales = () => {
         </div>
 
         {/* Bloc droit : Montant + Actions rapides */}
-        <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2 pt-2 lg:pt-0 border-t lg:border-t-0" style={{ borderColor: 'var(--border)' }}>
-          <div className="text-left lg:text-right mr-2">
+        <div
+          className={`flex flex-wrap items-center justify-between ${
+            compact ? '' : 'lg:justify-end lg:pt-0 lg:border-t-0'
+          } gap-2 pt-2 border-t`}
+          style={{ borderColor: 'var(--border)' }}
+        >
+          <div className={`text-left ${compact ? '' : 'lg:text-right'} mr-2`}>
             <p className={`text-sm font-bold nc-num ${blurClass}`}>
               {sub.amount_paid.toLocaleString(locale)} / {sub.agreed_price.toLocaleString(locale)} {currency}
             </p>
@@ -1075,36 +1082,46 @@ const Sales = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => openClientForm(null)} className="nc-btn nc-btn-secondary">
-            <UserPlus className="w-4 h-4" />
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0">
+          <button
+            type="button"
+            onClick={() => openClientForm(null)}
+            className="nc-btn nc-btn-secondary justify-center whitespace-nowrap px-3 text-xs sm:text-sm"
+          >
+            <UserPlus className="w-4 h-4 shrink-0" />
             <span>{t('sales.newClient')}</span>
           </button>
-          <button type="button" onClick={() => openSaleForClient(null)} className="nc-btn nc-btn-primary">
-            <Plus className="w-4 h-4" />
+          <button
+            type="button"
+            onClick={() => openSaleForClient(null)}
+            className="nc-btn nc-btn-primary justify-center whitespace-nowrap px-3 text-xs sm:text-sm"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
             <span>{t('sales.expressSale')}</span>
           </button>
         </div>
       </div>
 
       {/* ====================================================================
-          BARRE D'ONGLETS + RECHERCHE & FILTRES
+          BARRE D'ONGLETS + RECHERCHE & FILTRES (2 ÉTAGES NETS, ZÉRO DÉBORDEMENT)
          ==================================================================== */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        {/* Onglets */}
-        <PageTabs
+      <div className="space-y-3">
+        {/* Étage 1 : Onglets */}
+        <div>
+          <PageTabs
             activeTab={activeTab}
             onChange={switchTab}
             tabs={[
-                { id: 'subscriptions', label: t('sales.tabSales'), count: subscriptions.length, icon: Receipt },
-                { id: 'unpaid', label: t('sales.tabUnpaid'), count: unpaidSubs.length, icon: Wallet, warn: unpaidSubs.length > 0 },
-                { id: 'clients', label: t('sales.tabClients'), count: clients.length, icon: Users },
+              { id: 'subscriptions', label: t('sales.tabSales'), count: subscriptions.length, icon: Receipt },
+              { id: 'unpaid', label: t('sales.tabUnpaid'), count: unpaidSubs.length, icon: Wallet, warn: unpaidSubs.length > 0 },
+              { id: 'clients', label: t('sales.tabClients'), count: clients.length, icon: Users },
             ]}
-        />
+          />
+        </div>
 
-        {/* Recherche & filtres */}
-        <div className="flex flex-wrap items-center gap-2 flex-1 lg:max-w-xl justify-end">
-          <div className="relative flex-1 min-w-[200px]">
+        {/* Étage 2 : Recherche + Filtre service + Mode de vue */}
+        <div className="flex flex-col md:flex-row md:items-center gap-2.5">
+          <div className="relative flex-1 min-w-0">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-3)' }} />
             <input
               type="text"
@@ -1115,7 +1132,7 @@ const Sales = () => {
                   ? 'Name, phone (any digits), account, service...'
                   : 'Nom, numéro (début, milieu, fin), compte, service...'
               }
-              className="nc-input pl-9 pr-8"
+              className="nc-input h-10 pl-9 pr-8 text-sm"
             />
             {search && (
               <button
@@ -1131,11 +1148,11 @@ const Sales = () => {
           </div>
 
           {activeTab !== 'clients' && (
-            <>
+            <div className="grid grid-cols-1 sm:flex sm:items-center gap-2 shrink-0">
               <select
                 value={filterServiceId}
                 onChange={(e) => setFilterServiceId(e.target.value)}
-                className="nc-input w-auto text-xs"
+                className="nc-input h-10 w-full sm:w-auto sm:min-w-[160px] text-xs font-medium"
               >
                 <option value="ALL">{t('common.allServices')}</option>
                 {services.map((s) => (
@@ -1147,38 +1164,38 @@ const Sales = () => {
 
               {activeTab === 'subscriptions' && (
                 <div
-                  className="inline-flex items-center p-0.5 rounded-xl border"
+                  className="grid grid-cols-2 sm:inline-flex items-center p-1 rounded-xl border w-full sm:w-auto"
                   style={{ backgroundColor: 'var(--surface-2)', borderColor: 'var(--border)' }}
                 >
                   <button
                     type="button"
                     onClick={() => setViewMode('byAccount')}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap"
                     style={
                       viewMode === 'byAccount'
                         ? { backgroundColor: 'var(--surface)', color: 'var(--text)' }
                         : { color: 'var(--text-3)' }
                     }
                   >
-                    <Layers className="w-3.5 h-3.5" />
+                    <Layers className="w-3.5 h-3.5 shrink-0" />
                     <span>{isEn ? 'By account' : 'Par compte'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setViewMode('byClient')}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition"
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap"
                     style={
                       viewMode === 'byClient'
                         ? { backgroundColor: 'var(--surface)', color: 'var(--text)' }
                         : { color: 'var(--text-3)' }
                     }
                   >
-                    <Users className="w-3.5 h-3.5" />
+                    <Users className="w-3.5 h-3.5 shrink-0" />
                     <span>{isEn ? 'By client' : 'Par client'}</span>
                   </button>
                 </div>
               )}
-            </>
+            </div>
           )}
         </div>
       </div>
@@ -2080,11 +2097,11 @@ const Sales = () => {
                 <span>{isEn ? 'New sale for this client' : 'Nouvelle vente pour ce client'}</span>
               </button>
 
-              <div className="flex gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => openClientForm(selectedClientDetail)}
-                  className="nc-btn nc-btn-secondary flex-1 text-xs"
+                  className="nc-btn nc-btn-secondary justify-center text-xs h-9"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                   {t('common.edit')}
@@ -2092,8 +2109,8 @@ const Sales = () => {
                 <button
                   type="button"
                   onClick={() => handleDeleteClient(selectedClientDetail)}
-                  className="nc-btn nc-btn-ghost text-xs"
-                  style={{ color: 'var(--danger)' }}
+                  className="nc-btn nc-btn-secondary justify-center text-xs h-9"
+                  style={{ color: 'var(--danger)', borderColor: 'var(--danger-soft)' }}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   {t('common.delete')}
@@ -2103,7 +2120,7 @@ const Sales = () => {
               <div className="space-y-2.5">
                 {subscriptions
                   .filter((s) => s.client_id === selectedClientDetail.id)
-                  .map((sub) => renderSubscriptionRow(sub, { showClientHeader: false, nested: true }))}
+                  .map((sub) => renderSubscriptionRow(sub, { showClientHeader: false, nested: true, compact: true }))}
               </div>
             </div>
           </div>

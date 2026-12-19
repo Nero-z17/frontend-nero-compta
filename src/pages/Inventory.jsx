@@ -569,19 +569,24 @@ const Inventory = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="w-full sm:w-auto shrink-0">
           {activeTab === 'accounts' ? (
             <button
               type="button"
               disabled={isDemo || accountBasedServices.length === 0}
               onClick={openCreateAccount}
-              className="nc-btn nc-btn-primary"
+              className="nc-btn nc-btn-primary w-full sm:w-auto justify-center whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               {isEn ? 'New account' : 'Nouveau compte'}
             </button>
           ) : (
-            <button type="button" disabled={isDemo} onClick={openCreateService} className="nc-btn nc-btn-primary">
+            <button
+              type="button"
+              disabled={isDemo}
+              onClick={openCreateService}
+              className="nc-btn nc-btn-primary w-full sm:w-auto justify-center whitespace-nowrap"
+            >
               <Plus className="w-4 h-4" />
               {isEn ? 'New service' : 'Nouveau service'}
             </button>
@@ -635,71 +640,75 @@ const Inventory = () => {
             </div>
           )}
 
-          {/* Recherche & Filtres */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 min-w-[210px] max-w-sm">
-              <Search
-                className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2"
-                style={{ color: 'var(--text-3)' }}
-              />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={
-                  isEn
-                    ? 'Search account, email, service, card, profile...'
-                    : 'Chercher compte, email, service, carte, profil...'
-                }
-                className="nc-input h-9 pl-9 pr-8 text-xs"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded hover:opacity-80"
+          {/* Recherche & Filtres (alignement net PC & mobile) */}
+          <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
+            <div className="flex flex-col sm:flex-row gap-2 flex-1 min-w-0">
+              <div className="relative flex-1 min-w-0">
+                <Search
+                  className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2"
                   style={{ color: 'var(--text-3)' }}
-                  aria-label={isEn ? 'Clear search' : 'Effacer la recherche'}
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={
+                    isEn
+                      ? 'Search account, email, service, card, profile...'
+                      : 'Chercher compte, email, service, carte, profil...'
+                  }
+                  className="nc-input h-10 pl-9 pr-8 text-xs sm:text-sm"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded hover:opacity-80"
+                    style={{ color: 'var(--text-3)' }}
+                    aria-label={isEn ? 'Clear search' : 'Effacer la recherche'}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <select
+                value={filterServiceId}
+                onChange={(e) => setFilterServiceId(e.target.value)}
+                className="nc-input h-10 w-full sm:w-auto sm:min-w-[165px] text-xs font-medium shrink-0"
+              >
+                <option value="ALL">{isEn ? 'All services' : 'Tous les services'}</option>
+                {accountBasedServices.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <select
-              value={filterServiceId}
-              onChange={(e) => setFilterServiceId(e.target.value)}
-              className="nc-input w-auto min-w-[160px] h-9 text-xs font-medium"
-            >
-              <option value="ALL">{isEn ? 'All services' : 'Tous les services'}</option>
-              {accountBasedServices.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
+            <div className="grid grid-cols-4 sm:flex sm:items-center gap-1.5 shrink-0">
+              {['ALL', 'ACTIVE', 'PAUSED', 'EXPIRED'].map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setFilterStatus(st)}
+                  className="h-9 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold border transition text-center whitespace-nowrap"
+                  style={{
+                    backgroundColor: filterStatus === st ? 'var(--accent-soft)' : 'var(--surface)',
+                    color: filterStatus === st ? 'var(--accent-text)' : 'var(--text-2)',
+                    borderColor: filterStatus === st ? 'var(--accent)' : 'var(--border)',
+                  }}
+                >
+                  {st === 'ALL'
+                    ? isEn ? 'All' : 'Tous'
+                    : st === 'ACTIVE'
+                      ? isEn ? 'Active' : 'Actifs'
+                      : st === 'PAUSED'
+                        ? isEn ? 'Paused' : 'En pause'
+                        : isEn ? 'Expired' : 'Expirés'}
+                </button>
               ))}
-            </select>
-
-            {['ALL', 'ACTIVE', 'PAUSED', 'EXPIRED'].map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setFilterStatus(st)}
-                className="px-3 h-9 rounded-xl text-xs font-semibold border transition"
-                style={{
-                  backgroundColor: filterStatus === st ? 'var(--accent-soft)' : 'var(--surface)',
-                  color: filterStatus === st ? 'var(--accent-text)' : 'var(--text-2)',
-                  borderColor: filterStatus === st ? 'var(--accent)' : 'var(--border)',
-                }}
-              >
-                {st === 'ALL'
-                  ? isEn ? 'All' : 'Tous'
-                  : st === 'ACTIVE'
-                    ? isEn ? 'Active' : 'Actifs'
-                    : st === 'PAUSED'
-                      ? isEn ? 'Paused' : 'En pause'
-                      : isEn ? 'Expired' : 'Expirés'}
-              </button>
-            ))}
+            </div>
           </div>
 
           {loading ? (

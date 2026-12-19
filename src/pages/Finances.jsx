@@ -255,23 +255,23 @@ const Finances = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0">
           <button
             type="button"
             disabled={exporting}
             onClick={handleExport}
-            className="nc-btn nc-btn-secondary"
+            className="nc-btn nc-btn-secondary justify-center whitespace-nowrap px-3 text-xs sm:text-sm"
           >
-            <FileSpreadsheet className="w-4 h-4" />
+            <FileSpreadsheet className="w-4 h-4 shrink-0" />
             <span>{exporting ? t('common.loading') : t('finances.exportExcel')}</span>
           </button>
           <button
             type="button"
             disabled={isDemo}
             onClick={openCreateDrawer}
-            className="nc-btn nc-btn-primary"
+            className="nc-btn nc-btn-primary justify-center whitespace-nowrap px-3 text-xs sm:text-sm"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4 shrink-0" />
             <span>{t('finances.newExpense')}</span>
           </button>
         </div>
