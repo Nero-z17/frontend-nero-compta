@@ -14,6 +14,14 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['logo-nero.png', 'pwa-192x192.png', 'pwa-512x512.png'],
+      workbox: {
+        // Purge automatiquement les anciens caches Workbox à chaque nouveau déploiement
+        cleanupOutdatedCaches: true,
+        // Active immédiatement le nouveau Service Worker sans attendre la fermeture des onglets PC
+        skipWaiting: true,
+        clientsClaim: true,
+        navigateFallbackDenylist: [/^\/api/],
+      },
       manifest: {
         name: 'Nero Compta',
         short_name: 'Nero Compta',
