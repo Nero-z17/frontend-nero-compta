@@ -326,10 +326,19 @@ h1, h2, h3, .font-display {
 /* ============================================================================
    7. TIROIR COULISSANT (SLIDE-OVER) & CARTES DE PRÉCISION FUTURISTES
    ============================================================================ */
+@keyframes nc-backdrop-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes nc-slide-in-right {
   from {
     opacity: 0;
-    transform: translateX(28px);
+    transform: translateX(36px);
   }
   to {
     opacity: 1;
@@ -337,11 +346,94 @@ h1, h2, h3, .font-display {
   }
 }
 
+@keyframes nc-slide-in-right-mobile {
+  from {
+    opacity: 0.6;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes nc-modal-pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nc-menu-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nc-page-enter-desktop {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nc-page-enter-mobile {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Note : pas de `forwards` sur .nc-page-enter pour ne jamais laisser de transform actif
+   qui créerait un containing-block cassant les tiroirs/modales position:fixed enfants */
+.nc-page-enter {
+  animation: nc-page-enter-desktop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nc-menu-pop {
+  transform-origin: top right;
+  animation: nc-menu-pop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .nc-drawer-panel {
   background-color: var(--surface-raised);
   border-left: 1px solid var(--border);
   box-shadow: var(--shadow-lg);
-  animation: nc-slide-in-right 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+  animation: nc-slide-in-right 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-width: 767px) {
+  .nc-page-enter {
+    animation: nc-page-enter-mobile 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nc-drawer-panel {
+    animation: nc-slide-in-right-mobile 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/* Supprime le flash gris natif sur mobile lors du tap */
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Liseré supérieur émeraude très discret au survol (effet précision OLED) */
@@ -374,6 +466,11 @@ h1, h2, h3, .font-display {
   background-color: var(--scrim);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  animation: nc-backdrop-fade 0.18s ease-out;
+}
+
+.nc-modal-backdrop > * {
+  animation: nc-modal-pop 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .nc-drawer-backdrop {
@@ -385,6 +482,7 @@ h1, h2, h3, .font-display {
   background-color: var(--scrim);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  animation: nc-backdrop-fade 0.18s ease-out;
 }
 
 /* ============================================================================
@@ -432,4 +530,17 @@ h1, h2, h3, .font-display {
 
 .nc-welcome-toast {
   animation: nc-toast-slide 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+}
+
+/* Accessibilité : désactive les mouvements si l'appareil préfère des animations réduites */
+@media (prefers-reduced-motion: reduce) {
+  .nc-page-enter,
+  .nc-menu-pop,
+  .nc-drawer-panel,
+  .nc-drawer-backdrop,
+  .nc-modal-backdrop,
+  .nc-modal-backdrop > * {
+    animation: none !important;
+    transition: none !important;
+  }
 }

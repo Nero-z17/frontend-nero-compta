@@ -52,9 +52,10 @@ const AppShell = ({ onOpenCommandPalette, onOpenAi }) => {
     }
   }, [user?.language, setLanguage]);
 
-  // Ferme automatiquement le menu mobile lors d'un changement de route
+  // Ferme le menu mobile et remonte proprement en haut lors d'un changement de page
   useEffect(() => {
     setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, [location.pathname]);
 
   // Ferme le menu mobile au clic extérieur ou touche Échap
@@ -334,7 +335,7 @@ const AppShell = ({ onOpenCommandPalette, onOpenAi }) => {
           {/* Menu déroulant propre des options (Profil, Recherche, IA, Floutage, Thème, Langue, Déconnexion) */}
           {mobileMenuOpen && (
             <div
-              className="absolute right-4 top-16 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border p-2.5 space-y-1.5 z-50"
+              className="nc-menu-pop absolute right-4 top-16 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border p-2.5 space-y-1.5 z-50"
               style={{
                 backgroundColor: 'var(--surface-raised)',
                 borderColor: 'var(--border)',
@@ -492,9 +493,11 @@ const AppShell = ({ onOpenCommandPalette, onOpenAi }) => {
           )}
         </header>
 
-        {/* Contenu de la route active */}
+        {/* Contenu de la route active avec transition fluide entre pages */}
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-8 py-5 md:py-7 pb-24 md:pb-10 min-w-0">
-          <Outlet />
+          <div key={location.pathname} className="nc-page-enter">
+            <Outlet />
+          </div>
         </main>
       </div>
 
@@ -513,7 +516,7 @@ const AppShell = ({ onOpenCommandPalette, onOpenAi }) => {
             key={to}
             to={to}
             end={end}
-            className="flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors"
+            className="flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-all duration-150 active:scale-95"
             style={({ isActive }) => ({
               color: isActive ? 'var(--accent-text)' : 'var(--text-3)',
               fontWeight: isActive ? 600 : 500,
