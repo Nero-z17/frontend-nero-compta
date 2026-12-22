@@ -675,7 +675,7 @@ const Inventory = () => {
               <select
                 value={filterServiceId}
                 onChange={(e) => setFilterServiceId(e.target.value)}
-                className="nc-input h-10 w-full sm:w-auto sm:min-w-[165px] text-xs font-medium shrink-0"
+                className="nc-input h-10 w-full sm:w-auto sm:min-w-41.25 text-xs font-medium shrink-0"
               >
                 <option value="ALL">{isEn ? 'All services' : 'Tous les services'}</option>
                 {accountBasedServices.map((s) => (

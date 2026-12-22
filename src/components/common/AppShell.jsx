@@ -188,7 +188,7 @@ const AppShell = ({ onOpenCommandPalette, onOpenAi }) => {
                 color: isActive ? 'var(--accent-text)' : 'var(--text-2)',
               })}
             >
-              <Icon className="w-[18px] h-[18px] shrink-0" />
+              <Icon className="w-4.5 h-4.5 shrink-0" />
               <span className="truncate">{label}</span>
             </NavLink>
           ))}
@@ -382,7 +382,7 @@ const AppShell = ({ onOpenCommandPalette, onOpenAi }) => {
                   setMobileMenuOpen(false);
                   onOpenCommandPalette?.();
                 }}
-                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-[var(--surface-2)]"
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-(--surface-2)"
                 style={{ color: 'var(--text)' }}
               >
                 <span className="flex items-center gap-2.5">
@@ -416,7 +416,7 @@ const AppShell = ({ onOpenCommandPalette, onOpenAi }) => {
               <button
                 type="button"
                 onClick={togglePrivacy}
-                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-[var(--surface-2)]"
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-(--surface-2)"
                 style={{ color: privacyMode ? 'var(--warning)' : 'var(--text)' }}
               >
                 <span className="flex items-center gap-2.5">
@@ -437,7 +437,7 @@ const AppShell = ({ onOpenCommandPalette, onOpenAi }) => {
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-[var(--surface-2)]"
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-(--surface-2)"
                 style={{ color: 'var(--text)' }}
               >
                 <span className="flex items-center gap-2.5">
@@ -462,7 +462,7 @@ const AppShell = ({ onOpenCommandPalette, onOpenAi }) => {
               <button
                 type="button"
                 onClick={handleToggleLanguage}
-                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-[var(--surface-2)]"
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition hover:bg-(--surface-2)"
                 style={{ color: 'var(--text)' }}
               >
                 <span className="flex items-center gap-2.5">
